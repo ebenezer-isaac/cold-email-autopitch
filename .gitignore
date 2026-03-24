@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.env
+config.yml
+*.db
+*.db-wal
+*.db-shm
+n8n/data/

@@ -1,0 +1,42 @@
+{
+  "name": "cold-email-autopitch",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Open-source cold email pipeline: scrape leads, verify with Gemini, generate personalized emails with LLM Conveyors, save as IMAP drafts. Automate with n8n.",
+  "scripts": {
+    "scrape": "tsx src/cli.ts scrape",
+    "verify": "tsx src/cli.ts verify",
+    "generate": "tsx src/cli.ts generate",
+    "draft": "tsx src/cli.ts draft",
+    "report": "tsx src/cli.ts report",
+    "pipeline": "tsx src/cli.ts pipeline",
+    "pipeline:dry": "tsx src/cli.ts pipeline --dry-run",
+    "db:reset": "tsx src/cli.ts db-reset",
+    "build": "tsc"
+  },
+  "dependencies": {
+    "@google/genai": "^1.46.0",
+    "better-sqlite3": "^11.7.0",
+    "commander": "^13.1.0",
+    "dotenv": "^16.4.7",
+    "imap": "^0.8.19",
+    "llmconveyors": "^0.1.0",
+    "p-queue": "^8.1.0",
+    "rss-parser": "^3.13.0",
+    "yaml": "^2.7.0"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.12",
+    "@types/imap": "^0.8.43",
+    "@types/node": "^22.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "better-sqlite3",
+      "esbuild"
+    ]
+  }
+}

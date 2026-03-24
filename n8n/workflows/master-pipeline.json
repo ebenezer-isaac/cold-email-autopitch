@@ -1,0 +1,251 @@
+{
+  "name": "Outreach Master Pipeline",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual-trigger",
+      "name": "Run Pipeline",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 300]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"source\": \"all\",\n  \"batch\": \"latest\",\n  \"batchSize\": 10,\n  \"dryRun\": false,\n  \"skipVerify\": false,\n  \"skipGenerate\": true,\n  \"skipDraft\": true\n}",
+        "options": {}
+      },
+      "id": "config",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [250, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "leftValue": "", "typeValidation": "strict" },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "import-check",
+              "leftValue": "={{ $json.importData }}",
+              "rightValue": "",
+              "operator": { "type": "string", "operation": "notEmpty" }
+            }
+          ]
+        }
+      },
+      "id": "has-import",
+      "name": "Has Import Data?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [500, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://pipeline-api:3939/import",
+        "sendBody": true,
+        "specifyBody": "string",
+        "body": "={{ $json.importData }}",
+        "options": { "timeout": 30000 }
+      },
+      "id": "import-leads",
+      "name": "Import Leads",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [750, 200]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://pipeline-api:3939/scrape",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{ \"limit\": 9999, \"source\": \"all\" }",
+        "options": { "timeout": 60000 }
+      },
+      "id": "scrape",
+      "name": "Scrape Sources",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [750, 400]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "leftValue": "", "typeValidation": "strict" },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "skip-verify",
+              "leftValue": "={{ $('Config').item.json.skipVerify }}",
+              "rightValue": true,
+              "operator": { "type": "boolean", "operation": "notEquals" }
+            }
+          ]
+        }
+      },
+      "id": "verify-check",
+      "name": "Run Verify?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1000, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://pipeline-api:3939/verify",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{ \"limit\": 9999 }",
+        "options": { "timeout": 600000 }
+      },
+      "id": "verify",
+      "name": "Verify (Gemini)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1250, 250]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "leftValue": "", "typeValidation": "strict" },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "skip-gen",
+              "leftValue": "={{ $('Config').item.json.skipGenerate }}",
+              "rightValue": true,
+              "operator": { "type": "boolean", "operation": "notEquals" }
+            }
+          ]
+        }
+      },
+      "id": "generate-check",
+      "name": "Run Generate?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1500, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://pipeline-api:3939/generate",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{ \"limit\": 10 }",
+        "options": { "timeout": 1800000 }
+      },
+      "id": "generate",
+      "name": "Generate (LLMC)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1750, 250]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "leftValue": "", "typeValidation": "strict" },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "skip-draft",
+              "leftValue": "={{ $('Config').item.json.skipDraft }}",
+              "rightValue": true,
+              "operator": { "type": "boolean", "operation": "notEquals" }
+            }
+          ]
+        }
+      },
+      "id": "draft-check",
+      "name": "Run Draft?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [2000, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://pipeline-api:3939/draft",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{ \"limit\": 9999 }",
+        "options": { "timeout": 60000 }
+      },
+      "id": "draft",
+      "name": "Draft (IMAP)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2250, 250]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "http://pipeline-api:3939/report",
+        "options": { "timeout": 10000 }
+      },
+      "id": "report",
+      "name": "Final Report",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2500, 300]
+    }
+  ],
+  "connections": {
+    "Run Pipeline": {
+      "main": [[{ "node": "Config", "type": "main", "index": 0 }]]
+    },
+    "Config": {
+      "main": [[{ "node": "Has Import Data?", "type": "main", "index": 0 }]]
+    },
+    "Has Import Data?": {
+      "main": [
+        [{ "node": "Import Leads", "type": "main", "index": 0 }],
+        [{ "node": "Scrape Sources", "type": "main", "index": 0 }]
+      ]
+    },
+    "Import Leads": {
+      "main": [[{ "node": "Run Verify?", "type": "main", "index": 0 }]]
+    },
+    "Scrape Sources": {
+      "main": [[{ "node": "Run Verify?", "type": "main", "index": 0 }]]
+    },
+    "Run Verify?": {
+      "main": [
+        [{ "node": "Verify (Gemini)", "type": "main", "index": 0 }],
+        [{ "node": "Run Generate?", "type": "main", "index": 0 }]
+      ]
+    },
+    "Verify (Gemini)": {
+      "main": [[{ "node": "Run Generate?", "type": "main", "index": 0 }]]
+    },
+    "Run Generate?": {
+      "main": [
+        [{ "node": "Generate (LLMC)", "type": "main", "index": 0 }],
+        [{ "node": "Run Draft?", "type": "main", "index": 0 }]
+      ]
+    },
+    "Generate (LLMC)": {
+      "main": [[{ "node": "Run Draft?", "type": "main", "index": 0 }]]
+    },
+    "Run Draft?": {
+      "main": [
+        [{ "node": "Draft (IMAP)", "type": "main", "index": 0 }],
+        [{ "node": "Final Report", "type": "main", "index": 0 }]
+      ]
+    },
+    "Draft (IMAP)": {
+      "main": [[{ "node": "Final Report", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": [
+    { "name": "outreach" },
+    { "name": "dry-run" },
+    { "name": "master" }
+  ]
+}

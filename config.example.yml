@@ -1,0 +1,78 @@
+# Pipeline configuration
+# Copy to config.yml and customize
+
+# Which lead sources to scrape
+sources:
+  yc:
+    enabled: true
+    # Specific batch (e.g. "summer-2025") or "latest" for most recent
+    batch: latest
+    # Only scrape companies with a website
+    requireWebsite: true
+    # Max leads per scrape run
+    limit: 200
+
+  techcrunch:
+    enabled: true
+    limit: 50
+
+  hackernews:
+    enabled: true
+    # Only "Show HN" and "Launch HN" from last N days
+    daysBack: 30
+    limit: 50
+
+# Apollo enrichment settings
+enrichment:
+  # Max credits to use per run (safety guard)
+  maxCreditsPerRun: 500
+  # Batch size for bulk enrichment (max 10)
+  batchSize: 10
+  # Target titles for decision-maker search
+  targetTitles:
+    - CEO
+    - CTO
+    - Founder
+    - Co-Founder
+    - Head of Engineering
+    - VP Engineering
+    - Head of Growth
+  # Target seniorities
+  targetSeniorities:
+    - founder
+    - c_suite
+    - vp
+  # Only reveal email (1 credit), not phone (8 credits)
+  revealPhone: false
+
+# LLM Conveyors B2B agent settings
+generation:
+  # Concurrent API calls (respect rate limit: 10 req/60s)
+  concurrency: 2
+  # Delay between batches in ms
+  delayMs: 7000
+  # Sales strategy override (optional)
+  # salesStrategy: "Focus on how our API can automate their outbound without hiring SDRs"
+
+# Email sending settings
+sending:
+  # Max emails per day (Resend free tier: 100/day, paid: 50k/day)
+  dailyLimit: 100
+  # Delay between sends in ms
+  delayMs: 2000
+  # Follow-up sequence (days after initial email)
+  followUpDays: [3, 7]
+
+# ICP (Ideal Customer Profile) filters — applied after scraping, before enrichment
+icp:
+  # Minimum team size (0 = no filter)
+  minTeamSize: 0
+  # Industries to target (empty = all)
+  industries: []
+  # Industries to exclude
+  excludeIndustries:
+    - Nonprofit
+  # Only include companies with these tags (empty = all)
+  tags: []
+  # Exclude companies with these tags
+  excludeTags: []
